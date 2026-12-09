@@ -6,12 +6,47 @@ namespace Shopper\Api\Http\Resources;
 
 use Illuminate\Http\Request;
 use Shopper\Core\Models\Order;
+use Spatie\QueryBuilder\AllowedFilter;
 
 /**
  * @mixin Order
  */
 class OrderResource extends JsonApiResource
 {
+    public static function filters(): array
+    {
+        return [
+            AllowedFilter::exact('status'),
+        ];
+    }
+
+    public static function sorts(): array
+    {
+        return [
+            'created_at',
+        ];
+    }
+
+    public static function includes(): array
+    {
+        return [
+            'items',
+            'shippingAddress',
+            'billingAddress',
+            'paymentMethod',
+            'shippings',
+            'shippings.events',
+            'refunds',
+        ];
+    }
+
+    public static function includeLoads(): array
+    {
+        return [
+            'shippings' => ['shippings.carrier'],
+        ];
+    }
+
     final public function toType(Request $request): string
     {
         return 'orders';
@@ -30,7 +65,9 @@ class OrderResource extends JsonApiResource
             'price_amount' => $this->price_amount,
             'currency_code' => $this->currency_code,
             // the buyer email is only exposed to the authenticated owner.
-            'email' => $request->user('sanctum') ? $this->email : null,
+            'email' => $this->customer_id !== null && $this->customer_id === $request->user('sanctum')?->getAuthIdentifier()
+                ? $this->email
+                : null,
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }
@@ -43,7 +80,7 @@ class OrderResource extends JsonApiResource
             'billingAddress' => OrderAddressResource::class,
             'paymentMethod' => PaymentMethodResource::class,
             'shippings' => OrderShippingResource::class,
-            'refund' => OrderRefundResource::class,
+            'refunds' => OrderRefundResource::class,
         ];
     }
 }

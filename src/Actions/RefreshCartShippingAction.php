@@ -37,6 +37,12 @@ final readonly class RefreshCartShippingAction
             ]);
         }
 
+        if (! $cart->shippingAddress()) {
+            throw ApiValidationException::withCode(ErrorCode::ShippingAddressRequired, [
+                'shipping_address' => __('shopper-api::messages.shipping.address_required'),
+            ]);
+        }
+
         $quotes = $cart->zone
             ? $this->shippingOptions->execute($cart)
             : ['options' => collect(), 'unavailable_carriers' => []];
@@ -62,7 +68,7 @@ final readonly class RefreshCartShippingAction
         $frozen = $cart->shipping_amount;
 
         if ($frozen !== null && $quoted !== $frozen && $isCollected() !== false) {
-            return;
+            $quoted = $frozen;
         }
 
         if ($frozen !== null && $quoted > $frozen) {
@@ -71,8 +77,8 @@ final readonly class RefreshCartShippingAction
             ]);
         }
 
-        if ($quoted !== $frozen) {
-            $this->cartManager->setShippingMethod($cart, $option->id(), $quoted);
+        if ($quoted !== $frozen || $cart->shipping_service_name !== $option->rate->serviceName) {
+            $this->cartManager->setShippingMethod($cart, $option->id(), $quoted, $option->rate->serviceName);
         }
     }
 }

@@ -30,7 +30,7 @@ final class OrderController
             ->where('customer_id', $request->user()?->getAuthIdentifier());
 
         return OrderResource::collection(
-            $this->paginated('order', $query, defaultSort: '-created_at')
+            $this->paginated(OrderResource::class, $query, defaultSort: '-created_at')
         );
     }
 
@@ -38,18 +38,17 @@ final class OrderController
      * Retrieve one of the customer's orders.
      *
      * The full order view: expand what the account page needs through
-     * `include=items,shippingAddress,billingAddress,paymentMethod,shippings,shippings.events,refund`.
+     * `include=items,shippingAddress,billingAddress,paymentMethod,shippings,shippings.events,refunds`.
      * Orders of other customers answer 404, indistinguishable from an order
      * that does not exist.
      */
     public function show(Request $request, string $orderId): JsonApiResource
     {
         $query = $this->orderQuery()
-            ->with($this->requestedIncludeLoads('order'))
             ->where('customer_id', $request->user()?->getAuthIdentifier())
             ->where('public_id', $orderId);
 
-        $this->applyPublicIncludes('order', $query);
+        $this->applyPublicIncludes(OrderResource::class, $query);
 
         /** @var Order $order */
         $order = $query->firstOrFail();

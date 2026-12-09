@@ -6,12 +6,25 @@ namespace Shopper\Api\Http\Resources;
 
 use Illuminate\Http\Request;
 use Shopper\Core\Models\Review;
+use Spatie\QueryBuilder\AllowedFilter;
 
 /**
  * @mixin Review
  */
 class ReviewResource extends JsonApiResource
 {
+    public static function filters(): array
+    {
+        return [
+            AllowedFilter::exact('rating'),
+        ];
+    }
+
+    public static function sorts(): array
+    {
+        return ['created_at', 'rating'];
+    }
+
     final public function toType(Request $request): string
     {
         return 'reviews';
@@ -31,10 +44,9 @@ class ReviewResource extends JsonApiResource
 
     /**
      * The reviewer reduced to a display name (first name and last initial)
-     * and their picture, uploaded file or generated fallback alike. The
-     * author id, type and full surname never reach the public payload:
-     * published together they would let anyone rebuild a customer's
-     * purchase history.
+     * and their uploaded picture. The author id, type and full surname
+     * never reach the public payload: published together they would let
+     * anyone rebuild a customer's purchase history.
      *
      * @return array{name: ?string, avatar: ?string}|null
      */
@@ -52,7 +64,7 @@ class ReviewResource extends JsonApiResource
 
         return [
             'name' => $name !== '' ? $name : null,
-            'avatar' => $author->getAttribute('picture'),
+            'avatar' => $author->getAttribute('avatar_type') === 'storage' ? $author->getAttribute('picture') : null,
         ];
     }
 }
